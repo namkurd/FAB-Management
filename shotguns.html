@@ -155,6 +155,13 @@
   .heat td.c.g{padding:4px 6px; min-width:34px; font-weight:600;}
   .heat th.po,.heat td.po{border-left:2px solid var(--border);}
   .heat th.sm{min-width:34px; padding-left:4px; padding-right:4px;}
+  .pun-row{display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; margin-bottom:14px;} @media (max-width:820px){ .pun-row{grid-template-columns:1fr;} }
+  .pun{margin:0; border-top:3px solid var(--border);} .pun.owed-p{border-top-color:var(--bad);} .pun.ok-p{border-top-color:var(--good);}
+  .prow{padding:8px 0; border-bottom:1px solid var(--border-soft);} .prow:last-child{border-bottom:0;}
+  .pm{display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:700; margin-bottom:4px;}
+  .pn2{min-width:22px; padding:1px 7px; border-radius:11px; text-align:center; font-weight:800; font-size:.8rem; color:#fff;} .pn2.owed{background:var(--bad);} .pn2.ok{background:var(--good);}
+  .pl{display:flex; flex-wrap:wrap; gap:5px;} .pchip{padding:2px 8px; border-radius:8px; background:var(--border-soft); font-size:.82rem; line-height:1.4;} .pchip .o{color:var(--text-3); font-size:.74rem;}
+  .pnone{margin:6px 0; color:var(--text-3);}
   .fit-row{display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start;}
   .panel.fit{width:auto; flex:0 0 auto; max-width:100%;}
   .panel.fit table{width:auto;} .panel.fit th,.panel.fit td{padding:6px 9px;}
@@ -183,6 +190,17 @@
         <input type="range" id="r0" aria-label="From season"><input type="range" id="r1" aria-label="To season"></div>
       <div class="range-labels" id="rlabels"></div>
     </div>
+  </div>
+
+  <div class="pun-row">
+    <section class="panel pun owed-p">
+      <div class="panel-head"><h2>Owed</h2><span class="note" id="owedNote"></span></div>
+      <div id="owedBox"></div>
+    </section>
+    <section class="panel pun ok-p">
+      <div class="panel-head"><h2>Served</h2><span class="note" id="servedNote"></span></div>
+      <div id="servedBox"></div>
+    </section>
   </div>
 
   <div class="fit-row">
@@ -343,7 +361,23 @@ function renderList(){
   document.getElementById('listNote').textContent = all.length ? `${Math.min(state.limit, all.length)} of ${all.length}, newest first` : '';
   const more = document.getElementById('moreBtn'); more.hidden = all.length <= state.limit;
 }
-function renderAll(){ TIPS = []; hideTip(); renderBoard(); renderWeeks(); renderList(); }
+/* the punishments, whatever seasons are picked: who still owes one (red) and who has served one (green), by manager, with the player and the week */
+function renderPunish(){
+  const cur = Math.max(...DATA.seasons.map(m => m.s)), by = {};
+  DATA.seasons.forEach(m => { if(m.s < 2025 || !SG.seasons[String(m.s)]) return; m.teams.forEach(t => teamShots(m.s, t).forEach(x => { (by[t.m] || (by[t.m] = {m:t.m, owed:[], ok:[]}))[punish(x)].push(x); })); });
+  const when = x => `Wk ${x.week}${x.season === cur ? '' : ' \u2019' + String(x.season).slice(2)}`;
+  const chip = x => `<span class="pchip"><b>${esc(x.full)}</b> <span class="o">${esc(x.pos||'')} \u00b7 ${when(x)}</span></span>`;
+  const sortShots = a => a.slice().sort((p, q) => q.season - p.season || q.week - p.week);
+  const box = (id, key, none) => {
+    const rows = Object.values(by).filter(r => r[key].length).sort((a, b) => b[key].length - a[key].length || a.m.localeCompare(b.m));
+    document.getElementById(id).innerHTML = rows.length ? rows.map(r => `<div class="prow"><div class="pm">${mgrHtml(r.m)}<span class="pn2 ${key}">${r[key].length}</span></div><div class="pl">${sortShots(r[key]).map(chip).join('')}</div></div>`).join('') : `<p class="pnone">${none}</p>`;
+    return rows.reduce((n, r) => n + r[key].length, 0);
+  };
+  const o = box('owedBox', 'owed', 'Nobody owes a Shotgun punishment.'), k = box('servedBox', 'ok', 'No punishments served yet.');
+  document.getElementById('owedNote').textContent = o ? `${o} owed` : '';
+  document.getElementById('servedNote').textContent = k ? `${k} served since 2025` : '';
+}
+function renderAll(){ TIPS = []; hideTip(); renderPunish(); renderBoard(); renderWeeks(); renderList(); }
 
 Promise.all([fetch('data.json?_=' + Date.now()).then(r => r.json()), fetch('/shotguns_all.json?_=' + Date.now()).then(r => r.json())]).then(([d, sg]) => {
   DATA = d; SG = sg;
