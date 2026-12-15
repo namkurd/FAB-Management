@@ -568,7 +568,13 @@ document.addEventListener('click', ev => {
 });
 addEventListener('scroll', () => { if(TOUCH) hideTip(); }, {passive:true});
 
-fetch('data.json?_=' + Date.now()).then(r => r.json()).then(d => {
+const XL = (()=>{ try{ return localStorage.getItem('dtf.league'); }catch(e){ return null; } })();
+const loadScript = src => new Promise((ok,no)=>{ const e=document.createElement('script'); e.src=src; e.onload=ok; e.onerror=no; document.head.appendChild(e); });
+const source = XL
+  ? (document.getElementById('updated').textContent='Building from Sleeper\u2026 (the first time takes a moment)',
+     loadScript('/shell/league-players.js?v=3').then(()=>loadScript('/shell/league-loading.js?v=2').catch(()=>{})).then(()=>{ DTFLoading.start('Building from your league\u2019s history\u2026'); return loadScript('/shell/league-fab.js?v=3'); }).then(()=>DTFLeagueFab.build(XL)))
+  : fetch('data.json?_=' + Date.now()).then(r => r.json());
+source.then(d => { if(window.DTFLoading) DTFLoading.done();
   DATA = d;
   const gen = new Date(d.generated);
   document.getElementById('updated').textContent = `Updated ${gen.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} · NFL ${d.nfl.season} wk ${d.nfl.week}`;
@@ -624,7 +630,7 @@ fetch('data.json?_=' + Date.now()).then(r => r.json()).then(d => {
   },150);
 })();
 </script>
-<script>window.DTF_VIEWS = {"hide": "nav.tabs", "items": [{"label": "Pickups", "href": "index.html"}, {"label": "Sit / start", "href": "lineup.html"}, {"label": "Shotguns", "href": "shotguns.html"}]};</script>
+<script>window.DTF_VIEWS = {"hide": "nav.tabs", "items": [{"label": "Pickups", "href": "index.html"}, {"label": "Sit / start", "href": "lineup.html"}].concat((function(){ try{ return localStorage.getItem("dtf.league") ? [] : [{"label": "Shotguns", "href": "shotguns.html"}]; }catch(e){ return []; } })())};</script>
 <script>window.DTF_TIPS = ["#tip"];</script>
 <script src="/shell/nav.js" defer></script>
 </body>
