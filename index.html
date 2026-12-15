@@ -521,7 +521,7 @@ const XL = (()=>{ try{ return localStorage.getItem('dtf.league'); }catch(e){ ret
 const loadScript = src => new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
 const source = XL
   ? (document.getElementById('updated').textContent='Building from Sleeper\u2026 (the first time takes a moment)',
-     loadScript('/shell/league-players.js?v=3').then(()=>loadScript('/shell/league-loading.js?v=1').catch(()=>{})).then(()=>{ DTFLoading.start('Building from your league\u2019s history\u2026'); return loadScript('/shell/league-fab.js?v=3'); }).then(()=>DTFLeagueFab.build(XL)))
+     loadScript('/shell/league-players.js?v=3').then(()=>loadScript('/shell/league-loading.js?v=2').catch(()=>{})).then(()=>{ DTFLoading.start('Building from your league\u2019s history\u2026'); return loadScript('/shell/league-fab.js?v=3'); }).then(()=>DTFLeagueFab.build(XL)))
   : fetch('data.json?_=' + Date.now()).then(r => r.json());
 source.then(d => { if(window.DTFLoading) DTFLoading.done();
   if(XL){ const sub = document.querySelector('p.sub'); if(sub) sub.innerHTML = sub.innerHTML.replace(/DTF Club/g,'your league').replace(/since 2021/,'since '+d.seasons[0].s); }
