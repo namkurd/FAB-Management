@@ -430,9 +430,6 @@ function renderHeat(){
   }).join('');
 }
 
-function li(main, ctx, value, sub, tip){
-  return `<li${tipAttr(tip)}><span class="main">${main}<span class="ctx">${ctx}</span></span><span class="val">${value}${sub?`<small>${sub}</small>`:''}</span></li>`;
-}
 const ADD_COLS = [
   {k:'pl', l:'Player', cls:'l'}, {k:'m', l:'Manager', cls:'l'}, {k:'s', l:'Season'}, {k:'w', l:'Wk'},
   {k:'b', l:'Bid'}, {k:'v', l:'PAR'}, {k:'pts', l:'Pts'}, {k:'tim', l:'Timing', cls:'l'}, {k:'post', l:'PAR/G before → after'}, {k:'dropped', l:'Dropped', cls:'l'}, {k:'rg', l:'Regret'},
