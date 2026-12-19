@@ -264,6 +264,7 @@ let DATA = null, TIPS = [];
 function isDark(){ const t=document.documentElement.getAttribute('data-theme'); if(t) return t==='dark'; return matchMedia('(prefers-color-scheme: dark)').matches; }
 function colorOf(m){ const i = DATA.managers.indexOf(m); const p = isDark()?PALETTE_DARK:PALETTE_LIGHT; return i<0 ? 'var(--text-3)' : p[i % p.length]; }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PL = (o, pos) => `<span data-pname="${esc(o.pl)}" data-pos="${esc(pos||o.pos||'')}">${esc(o.pl)}</span>`;   // tap a name -> player card
 const fmt = (v, d=1) => v==null || !isFinite(v) ? '—' : Number(v).toLocaleString(undefined,{minimumFractionDigits:d, maximumFractionDigits:d});
 const sgn = (v, d=1) => { if(v==null || !isFinite(v)) return '—'; const r = +(+v).toFixed(d); return r===0 ? fmt(0, d) : (r>0?'+':'') + fmt(r, d); };
 const mgrHtml = m => `<span class="mgr"><span class="dot" style="background:${colorOf(m)}"></span>${esc(m)}</span>`;
@@ -471,7 +472,7 @@ function li(main, ctx, value, sub, tip){
 function weekTip(arr){
   const d = arr[0], r = d._rs;
   const rows = arr.slice().sort((a,b)=>b.lost-a.lost).map(x => [slotName(x.slot),
-    `${esc(x.out.pl)} <span class="o">${fmt(x.out.pts)} (proj ${fmt(x.out.proj)})</span>`, `→ ${esc(x.inn.pl)} <span class="o">${fmt(x.inn.pts)} (proj ${fmt(x.inn.proj)})</span>`, `+${fmt(x.lost)}`, `<span class="o">${x.tier==='clear'?'clear':'toss-up'}</span>`]);
+    `${PL(x.out)} <span class="o">${fmt(x.out.pts)} (proj ${fmt(x.out.proj)})</span>`, `→ ${PL(x.inn)} <span class="o">${fmt(x.inn.pts)} (proj ${fmt(x.inn.proj)})</span>`, `+${fmt(x.lost)}`, `<span class="o">${x.tier==='clear'?'clear':'toss-up'}</span>`]);
   return tipTable(`${esc(d.m)} · ${d.s} wk${d.w} · ${arr.length} bad start${arr.length>1?'s':''}`, rows,
     `${d.my>d.opp?'Won':d.my<d.opp?'Lost':'Tied'} ${fmt(d.my)}–${fmt(d.opp)} ${d.my>d.opp?'over':'to'} ${esc(d.oppm)} (by ${fmt(Math.abs(d.opp-d.my))}) · with the better options: <b>${fmt(d.my + d._wk)}</b>${d._flip?', a win':''}` +
     (r ? `<br>Rumbles ${r.before} → ${r.after} (<b>+${r.lost}</b>)${r.passed.length?` · would have passed ${r.passed.map(esc).join(', ')}`:''}` : ''));
@@ -489,9 +490,9 @@ function renderCards(){
     return li(`${state.focus ? '' : mgrHtml(d.m)+' '}<span class="wk">${d.s} wk${d.w}</span>`, `${starts(arr.length)} · ${fmt(r.my)} → ${fmt(r.fixed)} pts`,
       `<span class="bad">+${r.lost} rumbles</span>`, `${r.before} → ${r.after}`, ()=>weekTip(arr)); }).join('') || empty;
   document.getElementById('costList').innerHTML = L.slice().sort((a,b)=>b.lost-a.lost)
-    .map(d => li(`${esc(d.inn.pl)} sat for ${esc(d.out.pl)}`, `${who(d.m)}${d.s} wk${d.w} · ${slotName(d.slot)}`, `<span class="bad">${fmt(d.lost)}</span>`, `${fmt(d.inn.pts)} vs ${fmt(d.out.pts)}`, ()=>missTip(d))).join('') || empty;
+    .map(d => li(`${PL(d.inn)} sat for ${PL(d.out)}`, `${who(d.m)}${d.s} wk${d.w} · ${slotName(d.slot)}`, `<span class="bad">${fmt(d.lost)}</span>`, `${fmt(d.inn.pts)} vs ${fmt(d.out.pts)}`, ()=>missTip(d))).join('') || empty;
   const B = (DATA.calls||[]).filter(c => c.tier==='brain' && inSeason(c.s) && (!state.focus || c.m===state.focus)).sort((a,b)=>b.gain-a.gain);
-  document.getElementById('brainList').innerHTML = B.map(c => li(`${esc(c.out.pl)} over ${esc(c.inn.pl)}`, `${who(c.m)}${c.s} wk${c.w} · ${slotName(c.slot)} · proj ${fmt(c.out.proj)} vs ${fmt(c.inn.proj)}`, `<span class="good">+${fmt(c.gain)}</span>`, `${fmt(c.out.pts)} vs ${fmt(c.inn.pts)}`, ()=>callTip(c))).join('') || empty;
+  document.getElementById('brainList').innerHTML = B.map(c => li(`${PL(c.out)} over ${PL(c.inn)}`, `${who(c.m)}${c.s} wk${c.w} · ${slotName(c.slot)} · proj ${fmt(c.out.proj)} vs ${fmt(c.inn.proj)}`, `<span class="good">+${fmt(c.gain)}</span>`, `${fmt(c.out.pts)} vs ${fmt(c.inn.pts)}`, ()=>callTip(c))).join('') || empty;
   document.getElementById('brainCnt').textContent = `· ${B.length}`;
   const nRumble = weekGroups(L).filter(arr=>arr[0]._rl>0).length;
   document.getElementById('flipCnt').textContent = `· ${flips.length}`;
@@ -522,8 +523,8 @@ function renderList(){
     const t = tipAttr(()=>missTip(d));
     const res = d.opp==null ? '—' : `${d.my>d.opp?'W':'L'} ${fmt(d.my)}–${fmt(d.opp)}${d._flip?' <span class="tag chase">cost the win</span>':''}`;
     return `<tr><td>${d.s}${seasonMeta(d.s).finished?'':'<span class="tag">live</span>'}</td><td>${d.w}</td><td class="l">${mgrHtml(d.m)}</td><td class="l muted">${slotName(d.slot)}</td>
-      <td class="l"${t}><span class="pos-pill">${esc(d.out.pos)}</span>${esc(d.out.pl)}</td><td class="bad"${t}>${fmt(d.out.pts)}</td>
-      <td class="l"${t}><span class="pos-pill">${esc(d.inn.pos)}</span>${esc(d.inn.pl)}${d.tier==='flip'?' <span class="tag">toss-up</span>':''}</td><td class="good"${t}>${fmt(d.inn.pts)}</td>
+      <td class="l"${t}><span class="pos-pill">${esc(d.out.pos)}</span>${PL(d.out)}</td><td class="bad"${t}>${fmt(d.out.pts)}</td>
+      <td class="l"${t}><span class="pos-pill">${esc(d.inn.pos)}</span>${PL(d.inn)}${d.tier==='flip'?' <span class="tag">toss-up</span>':''}</td><td class="good"${t}>${fmt(d.inn.pts)}</td>
       <td${t}>${fmt(d.lost)}</td><td class="${d._rl?'bad':'muted'}"${t}>${d._rl?'+'+d._rl:'—'}</td><td class="l"${t}>${res}</td></tr>`;
   }).join('') || `<tr><td class="l empty" colspan="${LIST_COLS.length}">No misses match.</td></tr>`;
   const more = document.getElementById('moreBtn');

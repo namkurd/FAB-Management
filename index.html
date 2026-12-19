@@ -451,7 +451,7 @@ function renderAdds(){
     const live = seasonMeta(a.s).finished ? '' : '<span class="tag">live</span>';
     const wk = ()=>addWeeksTip(a);
     const rg = a.dr && a.dr.length ? () => a.dr.map(d => regretTip({...d, s:a.s, w:a.w, m:a.m})).join('<div style="height:8px"></div>') : null;
-    return `<tr data-k="${a.s}.${a.w}.${esc(a.pid)}.${esc(a.m)}"><td class="l"><span class="pos-pill">${esc(a.pos)}</span>${esc(a.pl)}</td><td class="l">${mgrHtml(a.m)}</td><td>${a.s}${live}</td><td>${a.w}</td>
+    return `<tr data-k="${a.s}.${a.w}.${esc(a.pid)}.${esc(a.m)}"><td class="l"><span class="pos-pill">${esc(a.pos)}</span><span data-news="${esc(a.pid)}" data-n="${esc(a.pl)}" data-pos="${esc(a.pos)}">${esc(a.pl)}</span></td><td class="l">${mgrHtml(a.m)}</td><td>${a.s}${live}</td><td>${a.w}</td>
       <td>${a.ty==='W'?'$'+a.b:'<span class="muted">FA</span>'}</td><td class="${cls(a.v)}"${tipAttr(wk)}>${sgn(a.v)}</td><td class="muted"${tipAttr(wk)}>${fmt(a.pts)}</td>
       <td class="l"${a.tim?tipAttr(()=>timingTip(a)):''}>${a.tim?timTag(a):'<span class="muted">—</span>'}</td><td class="muted"${a.tim?tipAttr(()=>timingTip(a)):''}>${a.pre==null&&a.post==null?'—':sgn(a.pre)+' → '+sgn(a.post)}</td>
       <td class="l muted"${rg?tipAttr(rg):''}>${esc(a.dropped)||'—'}</td><td class="${a.rg>0?'bad':'muted'}"${rg?tipAttr(rg):''}>${a.rg?fmt(a.rg):'—'}</td></tr>`;
