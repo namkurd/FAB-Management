@@ -18,7 +18,6 @@ Single source of truth: the tables are read from the Trade Network's published d
 (`replacement`). Only if that is unreachable, or lacks a season, are they rebuilt here with
 the exact same algorithm and constants.
 """
-import json
 import math
 from collections import Counter, defaultdict
 
